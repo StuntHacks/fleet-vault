@@ -130,7 +130,7 @@ export default function GalaxyView() {
     const [showObsolete, setShowObsolete] = useState(() => localStorage.getItem('fleetvault_show_obsolete') === 'true');
     const [preloadImages, setPreloadImages] = useState(() => (localStorage.getItem('fleetvault_preload_images') ?? 'true') === 'true');
     const [flaggedOnly, setFlaggedOnly] = useState(false);
-    const [notesOnly, setNotesOnly] = useState(false);
+    const [notesOnly, setNotesOnly] = useState(() => (localStorage.getItem('fleetvault_show_notes_only') ?? 'false') === 'true');;
     const [savingOrder, setSavingOrder] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [filter, setFilter] = useState(() => localStorage.getItem(statFilterKey(id)) === 'true');
@@ -168,6 +168,10 @@ export default function GalaxyView() {
     useEffect(() => {
         localStorage.setItem('fleetvault_preload_images', String(preloadImages));
     }, [preloadImages]);
+
+    useEffect(() => {
+        localStorage.setItem('fleetvault_show_notes_only', String(notesOnly));
+    }, [notesOnly]);
 
     const selected = useMemo(() => {
         if (selectedId == null) return null;

@@ -32,10 +32,14 @@ export interface RankedSolutions {
   flagged: Solution[];
 }
 
+export const frCost = (s: Solution) => s.fr_total ?? s.fr_used * Math.max(s.shots ?? 1, 1);
+
+const bossOrder = (s: Solution) => s.boss_alive === true ? 0 : s.boss_alive === false ? 2 : 1;
+
 const displayOrder = (a: Solution, b: Solution) =>
   a.combat_stats - b.combat_stats
-  || Number(b.verified_at != null) - Number(a.verified_at != null)
-  || (a.fr_total ?? a.fr_used) - (b.fr_total ?? b.fr_used);
+  || bossOrder(a) - bossOrder(b)
+  || frCost(a) - frCost(b);
 
 function splitRanked(solutions: Solution[]): RankedSolutions {
   return {

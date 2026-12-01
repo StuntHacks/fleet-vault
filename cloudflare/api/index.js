@@ -44,10 +44,14 @@ function orderBattles(battles, order) {
   return [...ordered, ...battles.filter((b) => !ordered.includes(b))];
 }
 
+const frCost = (s) => s.fr_total ?? s.fr_used * Math.max(s.shots ?? 1, 1);
+
+const bossOrder = (s) => s.boss_alive === true ? 0 : s.boss_alive === false ? 2 : 1;
+
 const displayOrder = (a, b) =>
   a.combat_stats - b.combat_stats
-  || Number(b.verified_at != null) - Number(a.verified_at != null)
-  || (a.fr_total ?? a.fr_used) - (b.fr_total ?? b.fr_used);
+  || bossOrder(a) - bossOrder(b)
+  || frCost(a) - frCost(b);
 
 const entry = ({ galaxy_id, battle_id, rank_in_group, ...rest }) => rest;
 

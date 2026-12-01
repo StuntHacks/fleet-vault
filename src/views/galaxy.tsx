@@ -2,7 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { BaseLayout } from "../components/baselayout/baselayout";
 import { Modal, ModalTarget } from "../components/modal/modal";
 import { refreshGalaxies, useAdminSession, useGalaxyAccess, useGalaxyBattles, useGalaxySolutions, useSelectedSolution } from "../lib/hooks";
-import { type RankedSolutions, updateBattleOrder } from "../lib/api";
+import { frCost, type RankedSolutions, updateBattleOrder } from "../lib/api";
 import { combatStatsKey, galaxies, isBossBattle, statFilterKey } from "../lib/battles";
 import styles from "./galaxy.module.scss";
 import { clsx } from "clsx";
@@ -52,7 +52,7 @@ const pickBest = (solutions: Solution[], stats: number, unlocks: string[]): Solu
     const matching = atStats.filter((s) => sameUnlocks(s.unlocks, unlocks));
     return (matching.length ? matching : atStats)
         .sort((a, b) => Number(a.flagged) - Number(b.flagged)
-            || (a.fr_total ?? a.fr_used) - (b.fr_total ?? b.fr_used)
+            || frCost(a) - frCost(b)
             || Number(b.verified_at != null) - Number(a.verified_at != null))[0] ?? null;
 }
 

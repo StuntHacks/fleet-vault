@@ -71,6 +71,14 @@
 
     .settings:last-of-type {
         margin-left: 0.5rem;
+        display: grid;
+        grid-template-columns: auto auto;
+        column-gap: 1rem;
+
+        > :last-child:nth-child(odd) {
+            grid-column: 1 / -1;
+            justify-self: center;
+        }
 
         @media screen and (pointer: coarse) {
             flex-direction: row;
@@ -104,6 +112,13 @@
         .settings:first-of-type,
         .settings:last-of-type {
             padding: 0 1rem 0.5rem;
+        }
+
+        .settings:last-of-type {
+            display: grid;
+            grid-template-columns: auto auto;
+            justify-content: space-between;
+            gap: 0.5rem;
         }
 
         .settingsToggle {

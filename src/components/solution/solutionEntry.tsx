@@ -78,7 +78,7 @@ export function SolutionEntry({ solution, obsolete = false, onOpen, preloadImage
     const purchases = Object.entries(s.purchases ?? {});
     const verified = s.verified_at != null;
     const noHazard = !s.hazards && getConditionNodes(findBattle(s.galaxy_id, s.battle_id)).hazards.length > 0;
-    const hasData = verified || s.support || s.hazards || noHazard || !!bossInfo || s.non_standard || obsolete;
+    const hasData = s.pinned || verified || s.support || s.hazards || noHazard || !!bossInfo || s.non_standard || obsolete;
 
     const pressedAt = useRef<{ x: number, y: number } | null>(null);
     const open = (e: React.MouseEvent) => {
@@ -129,8 +129,9 @@ export function SolutionEntry({ solution, obsolete = false, onOpen, preloadImage
                     {battleName && <div className={styles.battleLabel}>{battleName}</div>}
                     {hasData && (
                         <div className={styles.data}>
-                            {(verified || s.support || s.hazards || noHazard || obsolete) && (
+                            {(s.pinned || verified || s.support || s.hazards || noHazard || obsolete) && (
                                 <div className={styles.modifiers}>
+                                    {s.pinned && <span className={styles.obsoleteLabel}>Pinned</span>}
                                     {verified && <span className={styles.verified}>Verified</span>}
                                     {s.support && <span className={styles.support}>Support</span>}
                                     {s.hazards && <span className={styles.hazard}>Hazard</span>}

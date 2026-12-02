@@ -1,7 +1,7 @@
 import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMatch, useNavigate } from "react-router-dom";
 import { clsx } from "clsx";
-import { deleteSolution, flagSolution, getOpenUpdateIds, getSolutionFlags, getSolutionUpdates, resolveSolutionUpdate, setSolutionVerified, undoFlag, unflagSolution } from "../../lib/api";
+import { deleteSolution, flagSolution, getOpenUpdateIds, getSolutionFlags, getSolutionUpdates, resolveSolutionUpdate, setSolutionPinned, setSolutionVerified, undoFlag, unflagSolution } from "../../lib/api";
 import { Battle } from "../../lib/advisor";
 import { findBattle, getConditionNodes, usesReinforcements } from "../../lib/battles";
 import { ChainRun, Solution, SolutionFlag, SolutionUpdate } from "../../lib/types";
@@ -103,7 +103,7 @@ function Screenshot({ url, thumbnailUrl }: { url: string, thumbnailUrl: string |
     );
 }
 
-export function SolutionPopup({ solution: s, isAdmin, showGalaxy, viewers, onFlagsChanged, onUpdatesChanged, onVerified, onDeleted }: { solution: Solution, isAdmin: boolean, showGalaxy?: boolean, viewers?: string[], onFlagsChanged: () => void, onUpdatesChanged?: () => void, onVerified: () => void, onDeleted: () => void }) {
+export function SolutionPopup({ solution: s, isAdmin, showGalaxy, viewers, onFlagsChanged, onUpdatesChanged, onChanged, onDeleted }: { solution: Solution, isAdmin: boolean, showGalaxy?: boolean, viewers?: string[], onFlagsChanged: () => void, onUpdatesChanged?: () => void, onChanged: () => void, onDeleted: () => void }) {
     const battle = findBattle(s.galaxy_id, s.battle_id);
 
     const { hazards, supports } = getConditionNodes(battle);
@@ -322,9 +322,24 @@ export function SolutionPopup({ solution: s, isAdmin, showGalaxy, viewers, onFla
 
         try {
             await setSolutionVerified(s.id, verify);
-            onVerified();
+            onChanged();
         } catch {
             setAdminError(`${verify ? 'Verifying' : 'Unverifying'} failed, please try again`);
+        } finally {
+            setAdminBusy(false);
+        }
+    }
+
+    const togglePinned = async () => {
+        const pin = !s.pinned;
+        setAdminBusy(true);
+        setAdminError(null);
+
+        try {
+            await setSolutionPinned(s.id, pin);
+            onChanged();
+        } catch {
+            setAdminError(`${pin ? 'Pinning' : 'Unpinning'} failed, please try again`);
         } finally {
             setAdminBusy(false);
         }
@@ -373,6 +388,7 @@ export function SolutionPopup({ solution: s, isAdmin, showGalaxy, viewers, onFla
                 </span>
                 <div className={styles.title}>
                     <h2>{showGalaxy && `G${s.galaxy_id} · `}{battle?.name}</h2>
+                    {s.pinned && <span className={styles.obsoleteLabel}>Pinned</span>}
                     {s.verified_at && <span className={styles.verifiedLabel}>Verified</span>}
                     {obsolete && <span className={styles.obsoleteLabel}>Obsolete</span>}
                 </div>
@@ -516,6 +532,7 @@ export function SolutionPopup({ solution: s, isAdmin, showGalaxy, viewers, onFla
                         <div className={styles.adminRow}>
                             <button className={styles.flag} onClick={remove} disabled={adminBusy}>Delete</button>
                             <button className={s.verified_at ? '' : styles.verify} onClick={toggleVerified} disabled={adminBusy}>{s.verified_at ? 'Unverify' : 'Verify'}</button>
+                            <button onClick={togglePinned} disabled={adminBusy}>{s.pinned ? 'Unpin' : 'Pin'}</button>
                             {s.flagged && <button onClick={unflag} disabled={adminBusy}>Unflag</button>}
                             <button onClick={() => navigate(`/edit/${s.id}`)} disabled={adminBusy}>Edit</button>
                             {adminError && <span className={styles.error}>{adminError}</span>}

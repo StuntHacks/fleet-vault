@@ -49,7 +49,8 @@ const frCost = (s) => s.fr_total ?? s.fr_used * Math.max(s.shots ?? 1, 1);
 const bossOrder = (s) => s.boss_alive === true ? 0 : s.boss_alive === false ? 2 : 1;
 
 const displayOrder = (a, b) =>
-  a.combat_stats - b.combat_stats
+  Number(b.pinned === true) - Number(a.pinned === true)
+  || a.combat_stats - b.combat_stats
   || bossOrder(a) - bossOrder(b)
   || frCost(a) - frCost(b);
 

@@ -33,6 +33,7 @@ export interface Solution {
   boss_damage: number | null;
   source: "site" | "spreadsheet";
   verified_at: string | null;
+  pinned: boolean;
   chain: ChainRun[];
 }
 

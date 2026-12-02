@@ -94,7 +94,7 @@ export function SolutionQueue({ load, empty }: { load: () => Promise<Solution[]>
                         viewers={viewers[selected.id]}
                         onFlagsChanged={() => { closeSolution(); refreshSolutions(); }}
                         onUpdatesChanged={() => { closeSolution(); refreshSolutions(); }}
-                        onVerified={refreshSolutions}
+                        onChanged={refreshSolutions}
                         onDeleted={() => { closeSolution(); refreshSolutions(); }}
                     />
                 )}

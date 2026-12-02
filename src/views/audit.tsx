@@ -114,6 +114,10 @@ function badge(entry: AuditEntry, diff: { key: string }[]): [label: string, colo
         return [label, verified === "verified" ? "verified" : "UPDATE"];
     }
 
+    if (entry.table_name === "solutions" && diff.length && diff.every((c) => c.key === "pinned")) {
+        return [entry.new_data?.pinned ? "Solution pinned" : "Solution unpinned", "UPDATE"];
+    }
+
     if (isFlagEdit(entry) && (entry.old_data?.resolved_at == null) !== (entry.new_data?.resolved_at == null)) {
         return entry.new_data?.resolved_at == null ? ["Flag reopened", "DELETE"] : ["Flag resolved", "UPDATE"];
     }

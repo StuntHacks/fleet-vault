@@ -36,8 +36,11 @@ export const frCost = (s: Solution) => s.fr_total ?? s.fr_used * Math.max(s.shot
 
 const bossOrder = (s: Solution) => s.boss_alive === true ? 0 : s.boss_alive === false ? 2 : 1;
 
+export const pinnedFirst = (a: Solution, b: Solution) => Number(b.pinned) - Number(a.pinned);
+
 const displayOrder = (a: Solution, b: Solution) =>
-  a.combat_stats - b.combat_stats
+  Number(b.pinned) - Number(a.pinned)
+  || a.combat_stats - b.combat_stats
   || bossOrder(a) - bossOrder(b)
   || frCost(a) - frCost(b);
 
@@ -335,6 +338,17 @@ export async function setSolutionVerified(id: number, verified: boolean): Promis
 
   if (error) throw error;
   if (!data.length) throw new Error(`Solution not ${verified ? 'verified' : 'unverified'}`);
+}
+
+export async function setSolutionPinned(id: number, pinned: boolean): Promise<void> {
+  const { data, error } = await supabase
+    .from('solutions')
+    .update({ pinned })
+    .eq('id', id)
+    .select('id');
+
+  if (error) throw error;
+  if (!data.length) throw new Error(`Solution not ${pinned ? 'pinned' : 'unpinned'}`);
 }
 
 export async function getFlaggedSolutions(): Promise<FlaggedSolution[]> {

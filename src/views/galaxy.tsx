@@ -2,7 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { BaseLayout } from "../components/baselayout/baselayout";
 import { Modal, ModalTarget } from "../components/modal/modal";
 import { refreshGalaxies, useAdminSession, useGalaxyAccess, useGalaxyBattles, useGalaxySolutions, useSelectedSolution } from "../lib/hooks";
-import { frCost, type RankedSolutions, updateBattleOrder } from "../lib/api";
+import { frCost, pinnedFirst, type RankedSolutions, updateBattleOrder } from "../lib/api";
 import { combatStatsKey, galaxies, isBossBattle, statFilterKey } from "../lib/battles";
 import styles from "./galaxy.module.scss";
 import { clsx } from "clsx";
@@ -22,7 +22,7 @@ const scrollLeftKey = (id: number) => `fleetvault_scroll_left_${id}`;
 const nearestStats = (solutions: Solution[], stats: number) =>
     Math.max(...solutions.map((s) => s.combat_stats).filter((c) => c <= stats + 1e-6));
 
-const highestFirst = (solutions: Solution[]) => [...solutions].sort((a, b) => b.combat_stats - a.combat_stats);
+const highestFirst = (solutions: Solution[]) => [...solutions].sort((a, b) => pinnedFirst(a, b) || b.combat_stats - a.combat_stats);
 
 const filterByStats = (solutions: RankedSolutions, stats: number | null, upTo: boolean): RankedSolutions => {
     if (stats == null) return solutions;
@@ -129,6 +129,7 @@ export default function GalaxyView() {
 
     const [showObsolete, setShowObsolete] = useState(() => localStorage.getItem('fleetvault_show_obsolete') === 'true');
     const [preloadImages, setPreloadImages] = useState(() => (localStorage.getItem('fleetvault_preload_images') ?? 'true') === 'true');
+    const [verifiedOnly, setVerifiedOnly] = useState(() => localStorage.getItem('fleetvault_show_verified_only') === 'true');
     const [flaggedOnly, setFlaggedOnly] = useState(false);
     const [notesOnly, setNotesOnly] = useState(() => (localStorage.getItem('fleetvault_show_notes_only') ?? 'false') === 'true');;
     const [savingOrder, setSavingOrder] = useState(false);
@@ -168,6 +169,10 @@ export default function GalaxyView() {
     useEffect(() => {
         localStorage.setItem('fleetvault_preload_images', String(preloadImages));
     }, [preloadImages]);
+
+    useEffect(() => {
+        localStorage.setItem('fleetvault_show_verified_only', String(verifiedOnly));
+    }, [verifiedOnly]);
 
     useEffect(() => {
         localStorage.setItem('fleetvault_show_notes_only', String(notesOnly));
@@ -229,7 +234,7 @@ export default function GalaxyView() {
         return null;
     };
 
-    const include = (s: Solution) => (!flaggedOnly || s.flagged) && (!notesOnly || !!s.notes?.trim());
+    const include = (s: Solution) => (!flaggedOnly || s.flagged) && (!notesOnly || !!s.notes?.trim()) && (!verifiedOnly || s.verified_at != null);
 
     const sibling = (direction: 1 | -1): ModalTarget | null => {
         if (!selected) return null;
@@ -257,7 +262,7 @@ export default function GalaxyView() {
 
             return { battle: b, lowestStats, results: filterByStats(all, statFilter, upToStats) };
         })
-        .filter(({ results }) => (!flaggedOnly && !notesOnly) || results.best.some(include) || (showObsolete && results.obsolete.some(include)));
+        .filter(({ results }) => (!flaggedOnly && !notesOnly && !verifiedOnly) ||results.best.some(include) || (showObsolete && results.obsolete.some(include)));
 
     const refreshSolutions = () => { solutions.reload().catch(() => {}); };
 
@@ -351,6 +356,9 @@ export default function GalaxyView() {
                             <Checkbox name="preloadImages" checked={preloadImages} onChange={setPreloadImages}>
                                 Preload images
                             </Checkbox>
+                            <Checkbox name="verifiedOnly" checked={verifiedOnly} onChange={setVerifiedOnly}>
+                                Show only verified
+                            </Checkbox>
                             {isAdmin && (
                                 <>
                                     <Checkbox name="flaggedOnly" checked={flaggedOnly} onChange={setFlaggedOnly}>
@@ -366,7 +374,7 @@ export default function GalaxyView() {
                     {isAdmin && access.isHidden(id) && <HiddenGalaxy galaxyId={id} />}
                     <GalaxyNotes galaxyId={id} isAdmin={isAdmin} />
                     <SolutionColumns ref={listRef} onScroll={saveScroll}>
-                        {flaggedOnly && !columns.length && <p className={styles.info}>No flagged solutions</p>}
+                        {(flaggedOnly || verifiedOnly) && !columns.length && <p className={styles.info}>No {flaggedOnly ? "flagged" : "verified"} solutions</p>}
                         {columns.map(({ battle: b, lowestStats, results }) => (
                             <SolutionColumn key={b.id} id={`battle-${b.id}`} title={b.name} boss={isBossBattle(b)} count={results.best.length} move={columnMove(b.id)}>
                                 <Solutions
@@ -391,7 +399,7 @@ export default function GalaxyView() {
                         solution={selected}
                         isAdmin={isAdmin}
                         onFlagsChanged={refreshSolutions}
-                        onVerified={refreshSolutions}
+                        onChanged={refreshSolutions}
                         onDeleted={() => { closeSolution(); refreshSolutions(); }}
                     />
                 )}
